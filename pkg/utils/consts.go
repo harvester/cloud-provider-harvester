@@ -2,8 +2,10 @@ package utils
 
 const (
 	HarvesterCloudProvider = "cloudprovider.harvesterhci.io"
+	HarvesterGuestCluster  = "guestcluster.harvesterhci.io"
 
 	HarvesterCloudProviderPrefix = HarvesterCloudProvider + "/"
+	HarvesterGuestClusterPrefix  = HarvesterGuestCluster + "/"
 
 	// original defined on pkg/cloud-controller-manager/annotation.go, moved to here
 	KeyIPAM           = HarvesterCloudProviderPrefix + "ipam"
@@ -108,12 +110,12 @@ const (
 
 	// LabelKeyGuestClusterNameOnVM is the label applied to VMs that belong to a guest cluster.
 	// Value is the guest cluster name
-	LabelKeyGuestClusterNameOnVM = "guestcluster.harvesterhci.io/name"
+	LabelKeyGuestClusterNameOnVM = HarvesterGuestClusterPrefix + "name"
 
 	// LabelKeyGuestNodeNameOnVM is the label the node driver applies to a VM and its VMI
 	// with the name of the guest cluster node that runs on it. When present, it maps
 	// the node to the VM without relying on the VM name or the guest agent hostname.
-	LabelKeyGuestNodeNameOnVM = "guestcluster.harvesterhci.io/node-name"
+	LabelKeyGuestNodeNameOnVM = HarvesterGuestClusterPrefix + "node-name"
 
 	// node-ip related
 

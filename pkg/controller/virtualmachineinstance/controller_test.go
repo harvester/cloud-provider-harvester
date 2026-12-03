@@ -518,8 +518,9 @@ func TestOnVmiChanged_HostnameLookup(t *testing.T) {
 			vmiModifier: func(v *kubevirtv1.VirtualMachineInstance) {
 				v.Labels[utils.LabelKeyGuestNodeNameOnVM] = targetNodeName
 			},
-			initialNodes: initialNodes,
-			expectError:  false,
+			initialNodes:          initialNodes,
+			expectError:           false,
+			targetNodeNameToCheck: targetNodeName,
 		},
 		{
 			name: "5. VMI has the guest node name label, but the node does not exist",

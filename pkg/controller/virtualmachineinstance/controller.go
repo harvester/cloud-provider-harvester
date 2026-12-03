@@ -125,8 +125,10 @@ func (h *Handler) OnVmiChanged(_ string, vmi *kubevirtv1.VirtualMachineInstance)
 	}
 
 	// The node driver records the guest node name on the VMI. It is authoritative:
-	// no guest agent lookup is needed.
+	// add the <node, vmi> element to the lookup map right away and skip the
+	// node/VMI name and guest agent hostname lookups below.
 	if nodeName := utils.GetLabelGuestNodeName(vmi); nodeName != "" {
+		h.nodeToVMName.Store(nodeName, vmi.Name)
 		return h.syncVMIAndNodeTopology(vmi, nodeName)
 	}
 
