@@ -21,6 +21,7 @@ func getCommandAndFlag() (*cobra.Command, *flag.FlagSet) {
 	f.String(FlagNodeIPCIDR, "", "")
 	f.Bool(FlagDisableVmiController, false, "")
 	f.Bool(FlagDisableHostnameLookup, false, "")
+	f.Bool(FlagDisableGuestNodeNameLabel, false, "")
 	f.Bool(FlagShowFullHelpOnError, false, "")
 	f.StringSlice(FlagCloudProviderControllers, []string{}, "")
 	f.StringSlice(FlagNodeExcludeIPRanges, []string{}, "")
@@ -55,6 +56,9 @@ func Test_SyncAndValidateHarvesterConfig(t *testing.T) {
 		}
 		if expected.config.DisableHostnameLookup != actual.DisableHostnameLookup {
 			return fmt.Errorf(mismatch, "DisableHostnameLookup", expected.config.DisableHostnameLookup, actual.DisableHostnameLookup)
+		}
+		if expected.config.DisableGuestNodeNameLabel != actual.DisableGuestNodeNameLabel {
+			return fmt.Errorf(mismatch, "DisableGuestNodeNameLabel", expected.config.DisableGuestNodeNameLabel, actual.DisableGuestNodeNameLabel)
 		}
 		return nil
 	}
@@ -228,6 +232,19 @@ func Test_SyncAndValidateHarvesterConfig(t *testing.T) {
 			expected: expectedResult{
 				config: config.Config{
 					DisableHostnameLookup: true,
+					// Other fields remain zero-valued
+				},
+			},
+		},
+		{
+			name: "Explicit DisableGuestNodeNameLabel true",
+			inputFlags: map[string]interface{}{
+				FlagDisableGuestNodeNameLabel: "true",
+			},
+			wantErr: false,
+			expected: expectedResult{
+				config: config.Config{
+					DisableGuestNodeNameLabel: true,
 					// Other fields remain zero-valued
 				},
 			},
