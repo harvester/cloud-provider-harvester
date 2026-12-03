@@ -127,4 +127,9 @@ const (
 	// FlagDisableHostnameLookup disables the usage of VM hostname lookup to match VM/node,
 	// avoids error-prone fallback operations.
 	FlagDisableHostnameLookup = "disable-hostname-lookup"
+
+	// FlagDisableGuestNodeNameLabel disables mapping nodes to VMs by the guest node name
+	// label (LabelKeyGuestNodeNameOnVM) that the node driver records on the VM and VMI.
+	// When set, the VMI controller ignores the label and uses the VMI name or hostname lookup.
+	FlagDisableGuestNodeNameLabel = "disable-guest-node-name-label"
 )

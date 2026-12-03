@@ -124,12 +124,15 @@ func (h *Handler) OnVmiChanged(_ string, vmi *kubevirtv1.VirtualMachineInstance)
 		}).Debug("Insufficient guest cluster information; proceeding")
 	}
 
-	// The node driver records the guest node name on the VMI. It is authoritative:
-	// add the <node, vmi> element to the lookup map right away and skip the
-	// node/VMI name and guest agent hostname lookups below.
-	if nodeName := utils.GetLabelGuestNodeName(vmi); nodeName != "" {
-		h.nodeToVMName.Store(nodeName, vmi.Name)
-		return h.syncVMIAndNodeTopology(vmi, nodeName)
+	// The node driver records the guest node name on the VMI. Unless disabled by
+	// --disable-guest-node-name-label, it is authoritative: add the <node, vmi>
+	// element to the lookup map right away and skip the node/VMI name and guest
+	// agent hostname lookups below.
+	if !cfg.GetConfig().DisableGuestNodeNameLabel {
+		if nodeName := utils.GetLabelGuestNodeName(vmi); nodeName != "" {
+			h.nodeToVMName.Store(nodeName, vmi.Name)
+			return h.syncVMIAndNodeTopology(vmi, nodeName)
+		}
 	}
 
 	// when hostname lookup is disabled, controller works solely via vmi.Name == node.Name
