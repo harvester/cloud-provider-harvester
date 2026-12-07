@@ -1,6 +1,7 @@
 package ccm
 
 import (
+	"context"
 	"encoding/json"
 	"net/netip"
 	"reflect"
@@ -719,6 +720,17 @@ func Test_getVM(t *testing.T) {
 	vm := func(name string) kubevirtv1.VirtualMachine {
 		return kubevirtv1.VirtualMachine{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: testNamespace}}
 	}
+	vmWithLabel := func(name, nodeName string) kubevirtv1.VirtualMachine {
+		return kubevirtv1.VirtualMachine{
+			ObjectMeta: metav1.ObjectMeta{
+				Name:      name,
+				Namespace: testNamespace,
+				Labels: map[string]string{
+					utils.LabelKeyGuestNodeNameOnVM: nodeName,
+				},
+			},
+		}
+	}
 
 	tests := []struct {
 		name                  string
@@ -729,6 +741,7 @@ func Test_getVM(t *testing.T) {
 		disableNodeNameLabel  bool
 		expectedVM            string
 		expectNotFound        bool
+		expectMapVal          string
 	}{
 		{
 			name:           "1. Node is in the lookup map, VM name differs from the node name",
@@ -782,6 +795,20 @@ func Test_getVM(t *testing.T) {
 			disableNodeNameLabel:  true,
 			expectedVM:            "vm-custom-e",
 		},
+		{
+			name:         "7. Node is not in lookup map (stopped VM after restart), resolved by guest node name label and cached",
+			vms:          []kubevirtv1.VirtualMachine{vmWithLabel("wintest2-win2-qnrbd-df2sf", "wintest2-90cdf2")},
+			nodeName:     "wintest2-90cdf2",
+			expectedVM:   "wintest2-win2-qnrbd-df2sf",
+			expectMapVal: "wintest2-win2-qnrbd-df2sf",
+		},
+		{
+			name:                 "8. Node is not in lookup map, guest node name label is disabled, VM cannot be resolved by label",
+			vms:                  []kubevirtv1.VirtualMachine{vmWithLabel("wintest2-win2-qnrbd-df2sf", "wintest2-90cdf2")},
+			nodeName:             "wintest2-90cdf2",
+			disableNodeNameLabel: true,
+			expectNotFound:       true,
+		},
 	}
 
 	for _, tt := range tests {
@@ -816,6 +843,59 @@ func Test_getVM(t *testing.T) {
 			if got.Name != tt.expectedVM {
 				t.Fatalf("getVM() = %q, expected %q", got.Name, tt.expectedVM)
 			}
+
+			if tt.expectMapVal != "" {
+				if val, ok := im.nodeToVMName.Load(tt.nodeName); !ok || val != tt.expectMapVal {
+					t.Fatalf("expected nodeToVMName to be populated with %q -> %q, got ok=%v, val=%v", tt.nodeName, tt.expectMapVal, ok, val)
+				}
+			}
 		})
+	}
+}
+
+func Test_InstanceExistsAndShutdown_StoppedVM(t *testing.T) {
+	nodeName := "wintest2-90cdf2"
+	vmName := "wintest2-win2-qnrbd-df2sf"
+
+	stoppedVM := kubevirtv1.VirtualMachine{
+		ObjectMeta: metav1.ObjectMeta{
+			Name:      vmName,
+			Namespace: testNamespace,
+			Labels: map[string]string{
+				utils.LabelKeyGuestNodeNameOnVM: nodeName,
+			},
+		},
+		Status: kubevirtv1.VirtualMachineStatus{
+			Ready: false,
+		},
+	}
+
+	node := &v1.Node{
+		ObjectMeta: metav1.ObjectMeta{
+			Name: nodeName,
+		},
+	}
+
+	// Empty nodeToVMName simulates CCM restart while VM is stopped
+	im := &instanceManager{
+		vmClient:     fakeclients.NewVMClient([]kubevirtv1.VirtualMachine{stoppedVM}),
+		nodeToVMName: &sync.Map{},
+		namespace:    testNamespace,
+	}
+
+	exists, err := im.InstanceExists(context.Background(), node)
+	if err != nil {
+		t.Fatalf("unexpected error from InstanceExists: %v", err)
+	}
+	if !exists {
+		t.Fatalf("expected InstanceExists to be true for stopped VM, got false")
+	}
+
+	shutdown, err := im.InstanceShutdown(context.Background(), node)
+	if err != nil {
+		t.Fatalf("unexpected error from InstanceShutdown: %v", err)
+	}
+	if !shutdown {
+		t.Fatalf("expected InstanceShutdown to be true for stopped VM, got false")
 	}
 }
