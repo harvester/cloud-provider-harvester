@@ -93,7 +93,7 @@ func (i *instanceManager) getVM(node *v1.Node) (*kubevirtv1.VirtualMachine, erro
 
 func (i *instanceManager) getNodeVMName(nm string) string {
 	nodeName := nm
-	if !config.GetConfig().DisableHostnameLookup {
+	if !config.GetConfig().DisableGuestNodeNameLabel || !config.GetConfig().DisableHostnameLookup {
 		if vmName, ok := i.nodeToVMName.Load(nm); ok {
 			nodeName = vmName.(string)
 		}

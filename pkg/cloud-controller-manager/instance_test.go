@@ -626,11 +626,12 @@ func Test_resolveNodeIPs(t *testing.T) {
 
 func Test_getNodeVMName(t *testing.T) {
 	tests := []struct {
-		name            string
-		initialMapData  map[string]string
-		nodeName        string
-		expectedRetName string
-		disableLookup   bool
+		name                  string
+		initialMapData        map[string]string
+		nodeName              string
+		expectedRetName       string
+		disableHostnameLookup bool
+		disableNodeNameLabel  bool
 	}{
 		{
 			name: "1. Key exists in map, returns mapped VM name",
@@ -656,14 +657,35 @@ func Test_getNodeVMName(t *testing.T) {
 			expectedRetName: "node-3",
 		},
 		{
-			name: "4. The hostname lookup is disabled, always returns node name",
+			name: "4. Both hostname lookup and guest node name label are disabled, always returns node name",
 			initialMapData: map[string]string{
 				"node-4": "vm-custom-4",
 				"node-5": "vm-custom-5",
 			},
-			nodeName:        "node-4",
-			expectedRetName: "node-4",
-			disableLookup:   true,
+			nodeName:              "node-4",
+			expectedRetName:       "node-4",
+			disableHostnameLookup: true,
+			disableNodeNameLabel:  true,
+		},
+		{
+			name: "5. Hostname lookup is disabled but guest node name label is enabled, returns mapped VM name",
+			initialMapData: map[string]string{
+				"node-5": "vm-custom-5",
+			},
+			nodeName:              "node-5",
+			expectedRetName:       "vm-custom-5",
+			disableHostnameLookup: true,
+			disableNodeNameLabel:  false,
+		},
+		{
+			name: "6. Guest node name label is disabled but hostname lookup is enabled, returns mapped VM name",
+			initialMapData: map[string]string{
+				"node-6": "vm-custom-6",
+			},
+			nodeName:              "node-6",
+			expectedRetName:       "vm-custom-6",
+			disableHostnameLookup: false,
+			disableNodeNameLabel:  true,
 		},
 	}
 
@@ -676,11 +698,13 @@ func Test_getNodeVMName(t *testing.T) {
 			for k, v := range tt.initialMapData {
 				im.nodeToVMName.Store(k, v)
 			}
-			if tt.disableLookup {
-				oldValue := config.GetConfig().DisableHostnameLookup
-				config.GetConfig().DisableHostnameLookup = true
-				defer func() { config.GetConfig().DisableHostnameLookup = oldValue }()
-			}
+			oldHostnameLookup := config.GetConfig().DisableHostnameLookup
+			config.GetConfig().DisableHostnameLookup = tt.disableHostnameLookup
+			defer func() { config.GetConfig().DisableHostnameLookup = oldHostnameLookup }()
+
+			oldNodeNameLabel := config.GetConfig().DisableGuestNodeNameLabel
+			config.GetConfig().DisableGuestNodeNameLabel = tt.disableNodeNameLabel
+			defer func() { config.GetConfig().DisableGuestNodeNameLabel = oldNodeNameLabel }()
 
 			retName := im.getNodeVMName(tt.nodeName)
 
@@ -697,13 +721,14 @@ func Test_getVM(t *testing.T) {
 	}
 
 	tests := []struct {
-		name           string
-		vms            []kubevirtv1.VirtualMachine
-		initialMapData map[string]string
-		nodeName       string
-		disableLookup  bool
-		expectedVM     string
-		expectNotFound bool
+		name                  string
+		vms                   []kubevirtv1.VirtualMachine
+		initialMapData        map[string]string
+		nodeName              string
+		disableHostnameLookup bool
+		disableNodeNameLabel  bool
+		expectedVM            string
+		expectNotFound        bool
 	}{
 		{
 			name:           "1. Node is in the lookup map, VM name differs from the node name",
@@ -725,20 +750,49 @@ func Test_getVM(t *testing.T) {
 			expectNotFound: true,
 		},
 		{
-			name:           "4. The hostname lookup is disabled, the VM named after the node is used",
-			vms:            []kubevirtv1.VirtualMachine{vm("node-c"), vm("vm-custom-c")},
-			initialMapData: map[string]string{"node-c": "vm-custom-c"},
-			nodeName:       "node-c",
-			disableLookup:  true,
-			expectedVM:     "node-c",
+			name: "4. Hostname lookup and guest node name label are disabled, the VM named after the node is used",
+			vms:  []kubevirtv1.VirtualMachine{vm("node-c"), vm("vm-custom-c")},
+			initialMapData: map[string]string{
+				"node-c": "vm-custom-c",
+			},
+			nodeName:              "node-c",
+			disableHostnameLookup: true,
+			disableNodeNameLabel:  true,
+			expectedVM:            "node-c",
+		},
+		{
+			name: "5. Hostname lookup is disabled but guest node name label is enabled, the mapped VM is used",
+			vms:  []kubevirtv1.VirtualMachine{vm("node-d"), vm("vm-custom-d")},
+			initialMapData: map[string]string{
+				"node-d": "vm-custom-d",
+			},
+			nodeName:              "node-d",
+			disableHostnameLookup: true,
+			disableNodeNameLabel:  false,
+			expectedVM:            "vm-custom-d",
+		},
+		{
+			name: "6. Guest node name label is disabled but hostname lookup is enabled, the mapped VM is used",
+			vms:  []kubevirtv1.VirtualMachine{vm("node-e"), vm("vm-custom-e")},
+			initialMapData: map[string]string{
+				"node-e": "vm-custom-e",
+			},
+			nodeName:              "node-e",
+			disableHostnameLookup: false,
+			disableNodeNameLabel:  true,
+			expectedVM:            "vm-custom-e",
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			oldLookup := config.GetConfig().DisableHostnameLookup
-			config.GetConfig().DisableHostnameLookup = tt.disableLookup
-			defer func() { config.GetConfig().DisableHostnameLookup = oldLookup }()
+			oldHostnameLookup := config.GetConfig().DisableHostnameLookup
+			config.GetConfig().DisableHostnameLookup = tt.disableHostnameLookup
+			defer func() { config.GetConfig().DisableHostnameLookup = oldHostnameLookup }()
+
+			oldNodeNameLabel := config.GetConfig().DisableGuestNodeNameLabel
+			config.GetConfig().DisableGuestNodeNameLabel = tt.disableNodeNameLabel
+			defer func() { config.GetConfig().DisableGuestNodeNameLabel = oldNodeNameLabel }()
 
 			im := &instanceManager{
 				vmClient:     fakeclients.NewVMClient(tt.vms),
