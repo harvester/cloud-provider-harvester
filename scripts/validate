@@ -7,7 +7,7 @@ cd $(dirname $0)/..
 # Do not import it directly. If generated controllers/clients are needed,
 # generate them directly in this repository instead.
 echo "Checking dependencies in go.mod"
-if grep -E 'github\.com/harvester/harvester([ /]|$)' go.mod; then
+if [[ $(cat go.mod) =~ github\.com/harvester/harvester([ /]|$) ]]; then
     echo "Error: direct dependency on github.com/harvester/harvester is not allowed in go.mod" >&2
     exit 1
 else
