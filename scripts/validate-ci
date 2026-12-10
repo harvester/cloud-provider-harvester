@@ -8,13 +8,16 @@ cd $(dirname $0)/..
 # Avoid `git init` here to prevent workspace pollution, cleanup risks, and nested repository conflicts.
 
 # Capture hash before
-HASH_BEFORE=$(find pkg/generated -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum)
+shopt -s globstar nullglob
+files=(pkg/generated/**/*.go)
+HASH_BEFORE=$(sha256sum "${files[@]}" | sort | sha256sum)
 
 # Run generation
 go generate
 
 # Capture hash after
-HASH_AFTER=$(find pkg/generated -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum)
+files=(pkg/generated/**/*.go)
+HASH_AFTER=$(sha256sum "${files[@]}" | sort | sha256sum)
 
 echo "The sha256sum of pkg/generated, before: $HASH_BEFORE, after $HASH_AFTER" >&2
 
