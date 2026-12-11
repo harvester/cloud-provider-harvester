@@ -93,6 +93,39 @@ func GetLabelGuestClusterName(vmi *kubevirtv1.VirtualMachineInstance) string {
 	return vmi.Labels[LabelKeyGuestClusterNameOnVM]
 }
 
+// GetLabelGuestNodeName returns the guest node name the node driver recorded on the VMI, if any.
+func GetLabelGuestNodeName(vmi *kubevirtv1.VirtualMachineInstance) string {
+	if vmi == nil {
+		return ""
+	}
+	return vmi.Labels[LabelKeyGuestNodeNameOnVM]
+}
+
+// GetLabelGuestClusterNameFromVM returns the guest cluster name from the VM labels, if any.
+func GetLabelGuestClusterNameFromVM(vm *kubevirtv1.VirtualMachine) string {
+	if vm == nil {
+		return ""
+	}
+	return vm.Labels[LabelKeyGuestClusterNameOnVM]
+}
+
+// GetLabelGuestNodeNameFromVM returns the guest node name the node driver recorded on the VM, if any.
+func GetLabelGuestNodeNameFromVM(vm *kubevirtv1.VirtualMachine) string {
+	if vm == nil {
+		return ""
+	}
+	return vm.Labels[LabelKeyGuestNodeNameOnVM]
+}
+
+func IsVmCreatedFromHarvesterCreator(vm *kubevirtv1.VirtualMachine) bool {
+	if vm == nil {
+		return false
+	}
+
+	creator := vm.Labels[HarvesterLabelKeyVirtualMachineCreator]
+	return creator == HarvesterVirtualMachineCreatorNodeDriver
+}
+
 func IsVmiCreatedFromHarvesterCreator(vmi *kubevirtv1.VirtualMachineInstance) bool {
 	if vmi == nil {
 		return false

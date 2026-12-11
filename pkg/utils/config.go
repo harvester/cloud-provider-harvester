@@ -21,7 +21,7 @@ func GetCurrentConfigString(cfg *config.Config) string {
 		return ""
 	}
 
-	return fmt.Sprintf("--%s=%v --%s=%v --%s=%v --%s=%v --%s=%v --%s=%v --%s=%v --%s=%v --%s=%v",
+	return fmt.Sprintf("--%s=%v --%s=%v --%s=%v --%s=%v --%s=%v --%s=%v --%s=%v --%s=%v --%s=%v --%s=%v",
 		FlagClusterName, cfg.ClusterName,
 		FlagCloudProviderControllers, cfg.CloudProviderControllers,
 		FlagManagementNetwork, cfg.ManagementNetwork,
@@ -30,6 +30,7 @@ func GetCurrentConfigString(cfg *config.Config) string {
 		FlagNodeExcludeIPRanges, cfg.GetNodeExcludeIPRangesCmdString(),
 		FlagDisableAnnotationAlphaProvidedIPAddr, cfg.DisableAnnotationAlphaProvidedIPAddr,
 		FlagDisableHostnameLookup, cfg.DisableHostnameLookup,
+		FlagDisableGuestNodeNameLabel, cfg.DisableGuestNodeNameLabel,
 		FlagDisableVmiController, cfg.DisableVMIController,
 		FlagShowFullHelpOnError, cfg.ShowFullHelpOnError)
 }
@@ -137,6 +138,9 @@ func SyncAndValidateHarvesterConfig(cmd *cobra.Command, cfg *config.Config) erro
 		return err
 	}
 	if cfg.DisableHostnameLookup, err = getBool(FlagDisableHostnameLookup); err != nil {
+		return err
+	}
+	if cfg.DisableGuestNodeNameLabel, err = getBool(FlagDisableGuestNodeNameLabel); err != nil {
 		return err
 	}
 	if cfg.DisableVMIController, err = getBool(FlagDisableVmiController); err != nil {

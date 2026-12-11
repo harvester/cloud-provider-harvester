@@ -470,6 +470,7 @@ func TestOnVmiChanged_HostnameLookup(t *testing.T) {
 		vmiModifier           func(v *kubevirtv1.VirtualMachineInstance)
 		initialNodes          map[string]*corev1.Node
 		initialNodeNameMaps   map[string]string
+		disableNodeNameLabel  bool
 		expectError           bool
 		errorContains         string
 		targetNodeNameToCheck string
@@ -511,10 +512,45 @@ func TestOnVmiChanged_HostnameLookup(t *testing.T) {
 			expectError:           false,
 			targetNodeNameToCheck: targetNodeName,
 		},
+		{
+			name:           "4. VMI has the guest node name label, the agent hostname is not used",
+			guestOsInfoRet: kubevirtv1.VirtualMachineInstanceGuestAgentInfo{Hostname: "WINTEST2-F3395D"},
+			guestOsInfoErr: fmt.Errorf("GuestOsInfo must not be called"),
+			vmiModifier: func(v *kubevirtv1.VirtualMachineInstance) {
+				v.Labels[utils.LabelKeyGuestNodeNameOnVM] = targetNodeName
+			},
+			initialNodes:          initialNodes,
+			expectError:           false,
+			targetNodeNameToCheck: targetNodeName,
+		},
+		{
+			name: "5. VMI has the guest node name label, but the node does not exist",
+			vmiModifier: func(v *kubevirtv1.VirtualMachineInstance) {
+				v.Labels[utils.LabelKeyGuestNodeNameOnVM] = "missing-node"
+			},
+			initialNodes:  initialNodes,
+			expectError:   true,
+			errorContains: "missing-node",
+		},
+		{
+			name:           "6. guest node name label is disabled, the agent hostname is used",
+			guestOsInfoRet: kubevirtv1.VirtualMachineInstanceGuestAgentInfo{Hostname: targetNodeName},
+			vmiModifier: func(v *kubevirtv1.VirtualMachineInstance) {
+				v.Labels[utils.LabelKeyGuestNodeNameOnVM] = "missing-node"
+			},
+			disableNodeNameLabel:  true,
+			initialNodes:          initialNodes,
+			expectError:           false,
+			targetNodeNameToCheck: targetNodeName,
+		},
 	}
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			origDisableLabel := cfg.GetConfig().DisableGuestNodeNameLabel
+			cfg.GetConfig().DisableGuestNodeNameLabel = tc.disableNodeNameLabel
+			defer func() { cfg.GetConfig().DisableGuestNodeNameLabel = origDisableLabel }()
+
 			vmi := baseVMI.DeepCopy()
 			if tc.vmiModifier != nil {
 				tc.vmiModifier(vmi)
