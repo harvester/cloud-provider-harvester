@@ -899,3 +899,33 @@ func Test_InstanceExistsAndShutdown_StoppedVM(t *testing.T) {
 		t.Fatalf("expected InstanceShutdown to be true for stopped VM, got false")
 	}
 }
+
+func Test_InstanceExists_DeletedVM(t *testing.T) {
+	nodeName := "wintest2-90cdf2"
+
+	// Another VM carries a different node name label, so no VM matches this node.
+	otherVM := kubevirtv1.VirtualMachine{
+		ObjectMeta: metav1.ObjectMeta{
+			Name:      "other-vm",
+			Namespace: testNamespace,
+			Labels: map[string]string{
+				utils.LabelKeyGuestNodeNameOnVM: "other-node",
+			},
+		},
+	}
+	node := &v1.Node{ObjectMeta: metav1.ObjectMeta{Name: nodeName}}
+
+	im := &instanceManager{
+		vmClient:     fakeclients.NewVMClient([]kubevirtv1.VirtualMachine{otherVM}),
+		nodeToVMName: &sync.Map{},
+		namespace:    testNamespace,
+	}
+
+	exists, err := im.InstanceExists(context.Background(), node)
+	if err != nil {
+		t.Fatalf("unexpected error from InstanceExists: %v", err)
+	}
+	if exists {
+		t.Fatalf("expected InstanceExists to be false for a deleted VM, got true")
+	}
+}
