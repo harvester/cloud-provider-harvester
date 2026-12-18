@@ -156,6 +156,10 @@ func registerHarvesterFlags(harv *pflag.FlagSet) {
 
 	harv.BoolVar(&config.DisableHostnameLookup, utils.FlagDisableHostnameLookup, false,
 		"Disable legacy guest agent hostname lookups for VM-to-node mapping, enforcing strict vmi.Name == node.Name mapping.")
+
+	harv.BoolVar(&config.DisableGuestNodeNameLabel, utils.FlagDisableGuestNodeNameLabel, false,
+		"Disable VM-to-node mapping by the guest node name label that the node driver records on the VM and VMI. \n"+
+			"    The mapping then uses the VMI name and, unless --"+utils.FlagDisableHostnameLookup+" is set, the guest agent hostname.")
 }
 
 // logFrameworkVersion logs the detailed version structure as a single-line JSON payload.

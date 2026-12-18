@@ -62,6 +62,14 @@ type Config struct {
 	// When set to true, this redundant and error-prone fallback operation
 	// is disabled, enforcing a strict VM-name to Node-name match.
 	DisableHostnameLookup bool
+
+	// DisableGuestNodeNameLabel controls whether the VMI controller maps a
+	// Kubernetes Node to its VM by the guest node name label that the node
+	// driver records on the VM and VMI. It is false by default (the label is
+	// used). When set to true, the label is ignored and the mapping falls back
+	// to the VMI name and, unless DisableHostnameLookup is set, the guest agent
+	// hostname lookup.
+	DisableGuestNodeNameLabel bool
 }
 
 // GetConfig returns a pointer to the global configuration instance.

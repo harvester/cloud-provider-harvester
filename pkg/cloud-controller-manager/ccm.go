@@ -22,6 +22,7 @@ import (
 	"kubevirt.io/client-go/kubecli"
 
 	cfg "github.com/harvester/harvester-cloud-provider/pkg/config"
+	"github.com/harvester/harvester-cloud-provider/pkg/controller/virtualmachine"
 	vmi "github.com/harvester/harvester-cloud-provider/pkg/controller/virtualmachineinstance"
 )
 
@@ -137,6 +138,12 @@ func (c *CloudProvider) Initialize(clientBuilder cloudprovider.ControllerClientB
 			c.localCoreFactory.Core().V1().ConfigMap(),
 			c.kubevirtFactory.Kubevirt().V1().VirtualMachineInstance(),
 			c.kubevirtClient,
+			c.nodeToVMName,
+			c.namespace,
+		)
+		virtualmachine.Register(
+			c.Context,
+			c.kubevirtFactory.Kubevirt().V1().VirtualMachine(),
 			c.nodeToVMName,
 			c.namespace,
 		)
